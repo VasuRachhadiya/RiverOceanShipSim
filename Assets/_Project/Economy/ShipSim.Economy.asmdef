@@ -1,0 +1,19 @@
+{
+    "name": "ShipSim.Economy",
+    "rootNamespace": "ShipSim.Economy",
+    "references": [
+        "ShipSim.Core",
+        "ShipSim.Vessels",
+        "ShipSim.World",
+        "ShipSim.Characters"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

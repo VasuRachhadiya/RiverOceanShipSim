@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>River &amp; Ocean Ship Taxi Sim — Interactive 3D Preview</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="simCanvas"></canvas>
+
+  <!-- Crisp Native-DPI Overlay HUD (immune to GPU blur/TAA) -->
+  <div id="hud">
+    <!-- Top Left: Telemetry Pill & Active Mission -->
+    <div class="hud-top-left">
+      <div class="card telemetry-bar">
+        <div class="metric"><span class="lbl">SPD</span><span id="valSpeed" class="val">0.0</span><span class="unit">kn</span></div>
+        <div class="metric"><span class="lbl">HDG</span><span id="valHeading" class="val">000°</span></div>
+        <div class="metric"><span class="lbl">DEP</span><span id="valDepth" class="val">9.5m</span></div>
+        <div class="metric"><span class="lbl">RUD</span><span id="valRudder" class="val">0°</span></div>
+        <div class="metric"><span class="lbl">ZONE</span><span id="valDomain" class="val small">River</span></div>
+      </div>
+      <div class="card mission-pill">
+        <div class="mission-row">
+          <span class="badge" id="missionBadge">READY</span>
+          <span id="missionTitle">Sail to Pickup Berth</span>
+        </div>
+        <div class="mission-sub" id="missionMeta">Next: Central Riverfront Slip 1 → Tropical Lagoon Jetty</div>
+        <div class="mission-stats">
+          <span>Cash: <strong id="valCash">$2,500</strong></span>
+          <span>Fuel: <strong id="valFuel">100%</strong></span>
+          <span>Comfort: <strong id="valComfort">100%</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Vessel, Camera, Sea State, Time of Day -->
+    <div class="hud-top-right">
+      <div class="card quick-bar">
+        <select id="selShip" title="Select Vessel">
+          <option value="skiff">Harbor Skiff Taxi ($2.5k)</option>
+          <option value="ferry">Metro River Ferry ($45k)</option>
+          <option value="corsair">Obsidian Corsair Galleon ($350k)</option>
+          <option value="cruise">Meridian Mega Cruise ($750k)</option>
+        </select>
+        <button id="btnCam" class="pill-btn" title="Cycle Camera [C]">🎥 <span id="camLabel">Chase</span></button>
+        <select id="selSea" title="Sea State">
+          <option value="calm">Calm</option>
+          <option value="breezy" selected>Breezy</option>
+          <option value="choppy">Choppy</option>
+          <option value="stormy">Stormy</option>
+        </select>
+        <select id="selTime" title="Time of Day">
+          <option value="day" selected>Day</option>
+          <option value="sunset">Sunset</option>
+          <option value="night">Night</option>
+        </select>
+        <button id="btnSteerMode" class="pill-btn" title="Switch Steering Input">☸ Wheel</button>
+      </div>
+      <div id="bannerToast" class="toast hidden"></div>
+    </div>
+
+    <!-- Center Compass & Contextual Mooring Prompt -->
+    <div id="dockPrompt" class="dock-prompt hidden">
+      <div class="dock-title" id="dockPromptName">Berth Zone</div>
+      <div class="dock-hint" id="dockPromptHint">Slow below 2.0 kn and press [P] MOOR</div>
+      <button id="btnMoorContext" class="action-btn moor-btn">⚓ MOOR / BOARD (P)</button>
+    </div>
+
+    <!-- Bottom Left: Virtual 720°/900° Steering Wheel OR Arrow Paddles -->
+    <div class="hud-bottom-left">
+      <div id="wheelContainer" class="wheel-wrap">
+        <div id="virtualWheel" class="virtual-wheel" title="Drag left/right to turn (CW = Right, CCW = Left)">
+          <svg viewBox="0 0 200 200" width="148" height="148">
+            <circle cx="100" cy="100" r="82" fill="none" stroke="var(--wheel-rim)" stroke-width="14"/>
+            <circle cx="100" cy="100" r="56" fill="none" stroke="var(--wheel-brass)" stroke-width="4" opacity="0.8"/>
+            <g stroke="var(--wheel-rim)" stroke-width="10" stroke-linecap="round">
+              <line x1="100" y1="6" x2="100" y2="194"/>
+              <line x1="6" y1="100" x2="194" y2="100"/>
+              <line x1="33" y1="33" x2="167" y2="167"/>
+              <line x1="167" y1="33" x2="33" y2="167"/>
+            </g>
+            <rect x="93" y="6" width="14" height="18" rx="4" fill="#ffcf54"/>
+            <circle cx="100" cy="100" r="18" fill="var(--wheel-brass)" stroke="#231a12" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="wheel-caption">A/D or Drag Wheel · <span id="valWheelDeg">0°</span></div>
+      </div>
+
+      <div id="arrowContainer" class="arrow-wrap hidden">
+        <button id="btnPort" class="steer-paddle">◀ PORT</button>
+        <button id="btnStbd" class="steer-paddle">STBD ▶</button>
+      </div>
+
+      <div class="thruster-row" id="thrusterRow">
+        <button id="btnBowL" class="mini-btn" title="Bow Thruster Port [Q]">↖ Bow L</button>
+        <button id="btnBowR" class="mini-btn" title="Bow Thruster Starboard [E]">Bow R ↗</button>
+        <button id="btnSternL" class="mini-btn hidden" title="Stern Thruster Port [Z]">↙ Stn L</button>
+        <button id="btnSternR" class="mini-btn hidden" title="Stern Thruster Starboard [G]">Stn R ↘</button>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Engine Order Telegraph, Sail Trim & Auxiliary Controls -->
+    <div class="hud-bottom-right">
+      <div id="sailPanel" class="card sail-panel hidden">
+        <div class="sail-row">
+          <label for="rngSail">SAIL TRIM</label>
+          <span id="valSailEff">0%</span>
+        </div>
+        <input id="rngSail" type="range" min="0" max="100" value="80" />
+        <label class="aux-check"><input id="chkAux" type="checkbox" checked /> Aux Steam Assist</label>
+      </div>
+
+      <div class="aux-row">
+        <button id="btnAnchor" class="mini-btn" title="Anchor [X]">⚓ Anchor</button>
+        <button id="btnHorn" class="mini-btn" title="Horn [H]">📯 Horn</button>
+        <button id="btnLights" class="mini-btn" title="Nav Lights [L]">💡 Lights</button>
+      </div>
+
+      <div class="card telegraph-box">
+        <div class="tele-head">
+          <span>TELEGRAPH</span>
+          <strong id="valTelegraph">STOP (N)</strong>
+        </div>
+        <input id="rngTelegraph" type="range" min="-3" max="4" step="1" value="0" />
+        <div class="tele-buttons">
+          <button id="btnAstern" class="tele-btn ast">ASTERN</button>
+          <button id="btnStop" class="tele-btn stop">STOP N</button>
+          <button id="btnAhead" class="tele-btn ahd">AHEAD</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini Radar / Chart Bottom Center -->
+    <div class="card radar-card">
+      <canvas id="radarCanvas" width="128" height="128"></canvas>
+      <div class="radar-cap">W/S Throttle · P Moor · C Cam</div>
+    </div>
+
+    <!-- Boarding Progress Overlay -->
+    <div id="boardingBar" class="boarding-card hidden">
+      <div id="boardingLabel">Passengers Boarding...</div>
+      <div class="progress-track"><div id="boardingFill" class="progress-fill"></div></div>
+    </div>
+
+    <!-- Fare Breakdown Receipt Modal -->
+    <div id="receiptModal" class="modal hidden">
+      <div class="card receipt-card">
+        <h2>Voyage Fare Receipt</h2>
+        <div id="receiptRoute" class="receipt-sub"></div>
+        <div class="receipt-lines" id="receiptLines"></div>
+        <div class="receipt-total">Net Payout: <strong id="receiptTotal">$0</strong></div>
+        <button id="btnReceiptOk" class="action-btn">Next Dispatch</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

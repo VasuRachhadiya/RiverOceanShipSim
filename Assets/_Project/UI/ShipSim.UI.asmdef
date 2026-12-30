@@ -1,0 +1,21 @@
+{
+    "name": "ShipSim.UI",
+    "rootNamespace": "ShipSim.UI",
+    "references": [
+        "ShipSim.Core",
+        "ShipSim.Vessels",
+        "ShipSim.Controls",
+        "ShipSim.Cameras",
+        "ShipSim.Economy",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,18 @@
+{
+    "name": "ShipSim.Water",
+    "rootNamespace": "ShipSim.Water",
+    "references": [
+        "ShipSim.Core",
+        "Unity.Mathematics",
+        "Unity.Splines"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
